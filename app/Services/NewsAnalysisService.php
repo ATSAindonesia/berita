@@ -53,6 +53,7 @@ class NewsAnalysisService
                 'user_prompt' => $userPromptText,
                 'ai_response_raw' => json_encode($fallback, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
                 'model' => $model.' (fallback)',
+                'ai_failed' => true,
             ];
         }
     }

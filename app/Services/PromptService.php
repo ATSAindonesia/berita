@@ -181,8 +181,8 @@ INSTRUCTION;
             $date = ! empty($art['published_at']) ? $art['published_at'] : 'Tanggal tidak diketahui';
             $content = $art['clean_content'] ?? ($art['snippet'] ?? '');
 
-            // Truncate per article to 2500 chars to fit context window comfortably
-            $contentSnippet = mb_substr($content, 0, 2500);
+            // Truncate per article to 1500 chars untuk jaga memory + context window.
+            $contentSnippet = mb_substr($content, 0, 1500);
 
             $articlesText .= <<<ITEM
 ---
@@ -250,7 +250,8 @@ Output WAJIB berupa JSON murni dengan format:
 }
 INSTRUCTION;
 
-        $analysisJson = json_encode($analysisData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        // Ringkas tanpa pretty-print: hemat token input ke LLM.
+        $analysisJson = json_encode($analysisData, JSON_UNESCAPED_UNICODE);
 
         $sourceList = '';
         foreach ($articles as $index => $art) {
