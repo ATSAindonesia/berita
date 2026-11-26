@@ -40,7 +40,7 @@ class SearchService
      *
      * @throws RuntimeException
      */
-    public function searchMultipleQueries(array $queries): array
+    public function searchMultipleQueries(array $queries, ?int $resultsPerQuery = null): array
     {
         if (empty($queries)) {
             Log::warning('SearchService received empty search queries.');
@@ -59,7 +59,7 @@ class SearchService
             }
 
             try {
-                $results = $this->querySearxng($trimmed);
+                $results = $this->querySearxng($trimmed, $resultsPerQuery);
                 foreach ($results as $item) {
                     $normalizedUrl = $this->normalizeUrl($item['url']);
                     if (! isset($seenUrls[$normalizedUrl])) {
@@ -95,7 +95,7 @@ class SearchService
     /**
      * Query SearXNG for a single search string.
      */
-    public function querySearxng(string $query): array
+    public function querySearxng(string $query, ?int $limit = null): array
     {
         $endpoint = "{$this->searxngUrl}/search";
 
@@ -134,7 +134,7 @@ class SearchService
             $items = [];
             $count = 0;
             foreach ($json['results'] as $raw) {
-                if ($count >= $this->maxResultsPerQuery) {
+                if ($count >= ($limit ?? $this->maxResultsPerQuery)) {
                     break;
                 }
 

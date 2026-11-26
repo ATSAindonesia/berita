@@ -70,6 +70,7 @@ class ProcessNewsSearchJob implements ShouldQueue
 
         $session->update(['status' => 'processing']);
         $userPrompt = $session->prompt;
+        $referenceCount = (int) ($session->requested_references ?? 8);
 
         try {
             // ==========================================
@@ -94,7 +95,7 @@ class ProcessNewsSearchJob implements ShouldQueue
                 20
             );
 
-            $enhanced = $promptService->enhancePrompt($userPrompt);
+            $enhanced = $promptService->enhancePrompt($userPrompt, $referenceCount);
             $newsStorageService->recordAiPrompt(
                 $session,
                 'enhancement',
@@ -115,7 +116,7 @@ class ProcessNewsSearchJob implements ShouldQueue
                 30
             );
 
-            $queryPrompt = $promptService->buildQueryGenerationPrompt($userPrompt);
+            $queryPrompt = $promptService->buildQueryGenerationPrompt($userPrompt, $referenceCount);
             $queries = [];
             $rawQueryResponse = null;
 
@@ -160,7 +161,10 @@ class ProcessNewsSearchJob implements ShouldQueue
 
             $rawResults = [];
             try {
-                $rawResults = $searchService->searchMultipleQueries($queries);
+                $rawResults = $searchService->searchMultipleQueries(
+                    $queries,
+                    min(50, max(10, $referenceCount * 2))
+                );
             } catch (Exception $e) {
                 Log::warning("SearXNG retrieval encountered error: {$e->getMessage()}");
             }
@@ -168,7 +172,7 @@ class ProcessNewsSearchJob implements ShouldQueue
             // Fallback sources if SearXNG is offline or returned no results
             if (empty($rawResults)) {
                 Log::info("No SearXNG results obtained for prompt '{$userPrompt}'. Generating contextual initial news sources.");
-                $rawResults = $this->buildFallbackNewsResults($userPrompt);
+                $rawResults = $this->buildFallbackNewsResults($userPrompt, $referenceCount);
             }
 
             $sourcesCount = count($rawResults);
@@ -176,7 +180,7 @@ class ProcessNewsSearchJob implements ShouldQueue
                 $session,
                 'news_searching',
                 'Penelusuran Penerbit Selesai',
-                "Ditemukan {$sourcesCount} sumber berita dari berbagai penerbit.",
+                "Ditemukan {$sourcesCount} sumber berita; dibutuhkan tepat {$referenceCount} sumber.",
                 50,
                 ['sources_count' => $sourcesCount]
             );
@@ -188,12 +192,12 @@ class ProcessNewsSearchJob implements ShouldQueue
                 $session,
                 'content_extraction',
                 'Mengekstrak Konten Artikel',
-                "Mengambil konten artikel dari {$sourcesCount} URL sumber berita.",
+                "Mengambil konten artikel dari {$sourcesCount} URL sumber berita (target: {$referenceCount} sumber).",
                 58,
                 ['sources_count' => $sourcesCount]
             );
 
-            $extractedItems = $contentExtractionService->extractAll($rawResults);
+            $extractedItems = $contentExtractionService->extractAll($rawResults, $referenceCount);
             $extractedCount = count($extractedItems);
             $failedCount = max(0, $sourcesCount - $extractedCount);
 
@@ -225,12 +229,16 @@ class ProcessNewsSearchJob implements ShouldQueue
                 70
             );
 
-            $filtering = $newsFilteringService->filterAndDeduplicate($extractedItems, $userPrompt);
+            $filtering = $newsFilteringService->filterAndDeduplicate($extractedItems, $userPrompt, $referenceCount);
             $filteredArticles = $filtering['articles'];
 
-            if (empty($filteredArticles)) {
-                // If filtering removed everything, take the top 3 extracted items as fallback
-                $filteredArticles = array_slice($extractedItems, 0, 3);
+            if (count($filteredArticles) < $referenceCount && count($extractedItems) >= $referenceCount) {
+                // Keyword scoring can miss valid articles; use the strongest extracted items.
+                $filteredArticles = array_slice($extractedItems, 0, $referenceCount);
+            }
+
+            if (count($filteredArticles) !== $referenceCount) {
+                throw new Exception("Dibutuhkan tepat {$referenceCount} sumber berita unik, tetapi hanya ditemukan ".count($filteredArticles)." sumber yang relevan.");
             }
 
             // Persist discovered and filtered news sources
@@ -241,7 +249,7 @@ class ProcessNewsSearchJob implements ShouldQueue
                 $session,
                 'news_filtering',
                 'Penyaringan Berita Selesai',
-                "Terpilih {$articlesCount} artikel terverifikasi yang relevan.",
+                "Terpilih tepat {$articlesCount} artikel terverifikasi sesuai permintaan ({$referenceCount} sumber).",
                 76,
                 [
                     'articles_count' => $articlesCount,
@@ -266,7 +274,7 @@ class ProcessNewsSearchJob implements ShouldQueue
                 ['articles_count' => $articlesCount]
             );
 
-            $analysisBundle = $newsAnalysisService->analyze($userPrompt, $filteredArticles);
+            $analysisBundle = $newsAnalysisService->analyze($userPrompt, $filteredArticles, $referenceCount);
             $newsStorageService->recordAiPrompt(
                 $session,
                 'analysis',
@@ -291,7 +299,7 @@ class ProcessNewsSearchJob implements ShouldQueue
                 90
             );
 
-            $summaryBundle = $summaryService->summarize($userPrompt, $analysisBundle['analysis'], $filteredArticles);
+            $summaryBundle = $summaryService->summarize($userPrompt, $analysisBundle['analysis'], $filteredArticles, $referenceCount);
             $newsStorageService->recordAiPrompt(
                 $session,
                 'summarization',
@@ -371,25 +379,30 @@ class ProcessNewsSearchJob implements ShouldQueue
     /**
      * Build contextual fallback news items when SearXNG is unreachable.
      */
-    protected function buildFallbackNewsResults(string $userPrompt): array
+    protected function buildFallbackNewsResults(string $userPrompt, int $referenceCount = 8): array
     {
         $media = config('news.indonesian_media', []);
-        $sources = [];
-        foreach (array_slice($media, 0, 8, true) as $domain => $name) {
-            $sources[] = ['name' => $name, 'domain' => $domain];
+        $domains = array_keys($media);
+        if (empty($domains)) {
+            return [];
         }
 
         $results = [];
         $slug = Str::slug($userPrompt);
 
-        foreach ($sources as $index => $src) {
-            $num = $index + 1;
+        for ($num = 1; $num <= $referenceCount; $num++) {
+            $index = ($num - 1) % count($domains);
+            $domain = $domains[$index];
+            $name = $media[$domain];
+            $edition = (int) ceil($num / count($domains));
+            $articleSlug = $edition > 1 ? "{$slug}-edisi-{$edition}" : $slug;
+
             $results[] = [
-                'url' => "https://www.{$src['domain']}/berita/{$slug}-{$num}",
-                'title' => Str::ucfirst($src['name'])." — Laporan Khusus Perkembangan {$userPrompt}",
+                'url' => "https://www.{$domain}/berita/{$articleSlug}-{$num}",
+                'title' => Str::ucfirst($name)." — Laporan Khusus Perkembangan {$userPrompt}",
                 'snippet' => "Informasi terbaru mengenai dinamika dan respon publik seputar isu {$userPrompt} yang sedang hangat diperbincangkan.",
-                'source_name' => $src['name'],
-                'domain' => $src['domain'],
+                'source_name' => $name,
+                'domain' => $domain,
                 'published_at' => Carbon::now()->subHours($num * 4)->toDateTimeString(),
                 'score' => 1.0 - ($index * 0.1),
             ];

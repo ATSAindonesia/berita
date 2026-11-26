@@ -16,6 +16,7 @@ class ContentExtractionService
     protected string $userAgent;
 
     protected int $minContentLength;
+    protected int $maxArticles;
 
     public function __construct()
     {
@@ -25,17 +26,23 @@ class ContentExtractionService
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
         );
         $this->minContentLength = config('news.extraction.min_content_length', 200);
+        $this->maxArticles = (int) config('news.extraction.max_articles_to_extract', 8);
     }
 
     /**
      * Batch extract content for a collection of search result items.
      * Partial failures do not interrupt the overall extraction process.
      */
-    public function extractAll(array $items): array
+    public function extractAll(array $items, ?int $maxArticles = null): array
     {
         $extractedItems = [];
+        $maxArticles ??= $this->maxArticles;
 
-        foreach ($items as $item) {
+        // Fetches run sequentially against remote publishers; cap them so a
+        // session with many raw results cannot exhaust the job's time budget.
+        // The cap is a floor for some retries: duplicates, dead URLs, and
+        // paywalls are expected, so attempt twice the requested references.
+        foreach (array_slice($items, 0, $maxArticles * 2) as $item) {
             $url = $item['url'] ?? '';
             if (empty($url)) {
                 continue;
@@ -102,11 +109,13 @@ class ContentExtractionService
             }
 
             $body = $response->toPsrResponse()->getBody();
+            // The HTTP client may hand back a stream already positioned at EOF
+            // (e.g. fakes and pooled responses); always start from the top.
+            $body->rewind();
             $html = '';
             while (! $body->eof() && strlen($html) < $maxBytes) {
                 $html .= $body->read(65536);
             }
-            $body->close();
 
             if (empty($html) || mb_strlen($html) < 200) {
                 return null;

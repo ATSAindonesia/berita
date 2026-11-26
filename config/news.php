@@ -21,6 +21,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Required News References
+    |--------------------------------------------------------------------------
+    |
+    | Jumlah sumber berita yang WAJIB digunakan setiap rangkuman. Pipeline
+    | menolak hasil jika jumlah sumber unik tidak tepat sesuai pilihan ini.
+    |
+    */
+    'reference_counts' => [8, 16, 24, 48],
+
+    'default_reference_count' => 8,
+
+    /*
+    |--------------------------------------------------------------------------
     | Indonesian Media Whitelist (media-ind.md)
     |--------------------------------------------------------------------------
     |

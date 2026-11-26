@@ -55,8 +55,43 @@ class NewsSummaryTest extends TestCase
                 'results' => [
                     [
                         'url' => 'https://news.detik.com/harga-beras-naik',
-                        'title' => 'Harga Beras Naik',
-                        'content' => 'Laporan harga beras naik.',
+                        'title' => 'Harga Beras Naik Signifikan',
+                        'content' => 'Pemerintah memantau lonjakan harga beras.',
+                    ],
+                    [
+                        'url' => 'https://www.antaranews.com/berita-beras-naik',
+                        'title' => 'Berita beras naik',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.kompas.com/berita-beras-naik',
+                        'title' => 'Kompas: harga beras naik',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.tempo.co/berita-beras-naik',
+                        'title' => 'Tempo: beras naik',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.cnnindonesia.com/berita-beras-naik',
+                        'title' => 'CNN: beras naik',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.liputan6.com/berita-beras-naik',
+                        'title' => 'Liputan6: beras naik',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.tribunnews.com/berita-beras-naik',
+                        'title' => 'Tribunnews: beras naik',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.kumparan.com/berita-beras-naik',
+                        'title' => 'Kumparan: beras naik',
+                        'content' => 'Isi ringkas berita.',
                     ],
                 ],
             ], 200),

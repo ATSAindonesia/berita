@@ -16,9 +16,9 @@ class SummaryService
     /**
      * Generate the final 8-part news summary based on analysis and collected articles.
      */
-    public function summarize(string $userPrompt, array $analysisData, array $articles): array
+    public function summarize(string $userPrompt, array $analysisData, array $articles, ?int $referenceCount = null): array
     {
-        $promptBundle = $this->promptService->buildSummarizationPrompt($userPrompt, $analysisData, $articles);
+        $promptBundle = $this->promptService->buildSummarizationPrompt($userPrompt, $analysisData, $articles, $referenceCount);
         $systemPrompt = $promptBundle['system_prompt'];
         $userPromptText = $promptBundle['user_prompt'];
         $model = $this->aiService->getModelName();

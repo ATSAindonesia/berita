@@ -23,9 +23,9 @@ class NewsAnalysisService
      *     model: string
      * }
      */
-    public function analyze(string $userPrompt, array $articles): array
+    public function analyze(string $userPrompt, array $articles, ?int $referenceCount = null): array
     {
-        $promptBundle = $this->promptService->buildAnalysisPrompt($userPrompt, $articles);
+        $promptBundle = $this->promptService->buildAnalysisPrompt($userPrompt, $articles, $referenceCount);
         $systemPrompt = $promptBundle['system_prompt'];
         $userPromptText = $promptBundle['user_prompt'];
         $model = $this->aiService->getModelName();

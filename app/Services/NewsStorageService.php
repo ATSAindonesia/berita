@@ -16,10 +16,11 @@ class NewsStorageService
     /**
      * Create an initial search session.
      */
-    public function createSearchSession(string $prompt): SearchSession
+    public function createSearchSession(string $prompt, int $referenceCount = 8): SearchSession
     {
         return SearchSession::create([
             'prompt' => $prompt,
+            'requested_references' => $referenceCount,
             'status' => 'pending',
             'current_stage' => 'initializing',
             'stage_label' => 'Mempersiapkan proses pencarian berita',

@@ -21,7 +21,7 @@ class NewsFilteringService
      *
      * @param  array<array>  $articles
      */
-    public function filterAndDeduplicate(array $articles, string $userPrompt): array
+    public function filterAndDeduplicate(array $articles, string $userPrompt, ?int $limit = null): array
     {
         if (empty($articles)) {
             return [
@@ -108,7 +108,7 @@ class NewsFilteringService
         });
 
         // Limit to max configured articles for AI context optimization
-        $finalArticles = array_slice($scoredArticles, 0, $this->maxArticles);
+        $finalArticles = array_slice($scoredArticles, 0, $limit ?? $this->maxArticles);
 
         Log::info('NewsFilteringService completed filtering', [
             'initial_count' => count($articles),

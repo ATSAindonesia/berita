@@ -15,6 +15,7 @@ class SearchSession extends Model
 
     protected $fillable = [
         'prompt',
+        'requested_references',
         'status',
         'current_stage',
         'stage_label',
@@ -30,6 +31,7 @@ class SearchSession extends Model
     protected function casts(): array
     {
         return [
+            'requested_references' => 'integer',
             'search_queries' => 'array',
             'completed_stages' => 'array',
             'meta' => 'array',

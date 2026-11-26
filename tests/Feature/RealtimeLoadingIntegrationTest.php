@@ -50,7 +50,42 @@ class RealtimeLoadingIntegrationTest extends TestCase
                 'results' => [
                     [
                         'url' => 'https://antaranews.com/berita-1',
-                        'title' => 'Laporan Berita',
+                        'title' => 'Antara: berita terkini',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.kompas.com/berita-2',
+                        'title' => 'Kompas: berita terkini',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://news.detik.com/berita-3',
+                        'title' => 'Detik: berita terkini',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.tempo.co/berita-4',
+                        'title' => 'Tempo: berita terkini',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.cnnindonesia.com/berita-5',
+                        'title' => 'CNN Indonesia: berita terkini',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.liputan6.com/berita-6',
+                        'title' => 'Liputan6: berita terkini',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.tribunnews.com/berita-7',
+                        'title' => 'Tribunnews: berita terkini',
+                        'content' => 'Isi ringkas berita.',
+                    ],
+                    [
+                        'url' => 'https://www.kumparan.com/berita-8',
+                        'title' => 'Kumparan: berita terkini',
                         'content' => 'Isi ringkas berita.',
                     ],
                 ],
@@ -237,6 +272,41 @@ class RealtimeLoadingIntegrationTest extends TestCase
                         'url' => 'https://kompas.com/berita-gagal',
                         'title' => 'Sumber Bermasalah',
                         'content' => 'Error 404',
+                    ],
+                    [
+                        'url' => 'https://www.tempo.co/berita-beras-1',
+                        'title' => 'Tempo: stok beras aman',
+                        'content' => 'Bulog memastikan stok beras aman.',
+                    ],
+                    [
+                        'url' => 'https://news.detik.com/berita-beras-2',
+                        'title' => 'Detik: operasi pasar beras',
+                        'content' => 'Pemerintah menyalurkan beras cadangan.',
+                    ],
+                    [
+                        'url' => 'https://www.cnnindonesia.com/berita-beras-3',
+                        'title' => 'CNN Indonesia: kebijakan beras',
+                        'content' => 'Pemerintah menyalurkan beras cadangan.',
+                    ],
+                    [
+                        'url' => 'https://www.liputan6.com/berita-beras-4',
+                        'title' => 'Liputan6: harga beras stabil',
+                        'content' => 'Harga beras di pasar induk stabil.',
+                    ],
+                    [
+                        'url' => 'https://www.tribunnews.com/berita-beras-5',
+                        'title' => 'Tribunnews: Bulog gelar operasi pasar',
+                        'content' => 'Bulog menggelar operasi pasar di sejumlah daerah.',
+                    ],
+                    [
+                        'url' => 'https://www.kumparan.com/berita-beras-6',
+                        'title' => 'Kumparan: stok pangan nasional',
+                        'content' => 'Stok pangan nasional dalam kondisi aman.',
+                    ],
+                    [
+                        'url' => 'https://www.republika.co.id/berita-beras-7',
+                        'title' => 'Republika: kebijakan pangan 2026',
+                        'content' => 'Kebijakan pangan terus dievaluasi pemerintah.',
                     ],
                 ],
             ], 200),

@@ -9,6 +9,7 @@ use App\Services\AIService;
 use App\Services\NewsStorageService;
 use App\Services\PromptService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class NewsSummaryController extends Controller
 {
@@ -38,18 +39,24 @@ class NewsSummaryController extends Controller
      */
     public function store(Request $request)
     {
+        $allowedReferenceCounts = config('news.reference_counts', [8, 16, 24, 48]);
+        $defaultReferenceCount = config('news.default_reference_count', 8);
+
         $validated = $request->validate([
             'query' => ['required', 'string', 'min:2', 'max:500'],
+            'reference_count' => ['nullable', 'integer', Rule::in($allowedReferenceCounts)],
         ], [
             'query.required' => 'Silakan masukkan topik atau berita yang ingin dirangkum.',
             'query.min' => 'Topik minimal 2 karakter.',
             'query.max' => 'Topik maksimal 500 karakter.',
+            'reference_count.in' => 'Jumlah referensi harus salah satu dari: '.implode(', ', $allowedReferenceCounts).'.',
         ]);
 
         $query = $this->promptService->validatePrompt($validated['query']);
+        $referenceCount = (int) ($validated['reference_count'] ?? $defaultReferenceCount);
 
         // Create search session
-        $session = $this->newsStorageService->createSearchSession($query);
+        $session = $this->newsStorageService->createSearchSession($query, $referenceCount);
 
         // Dispatch pipeline via Laravel Queue
         if (config('queue.default') === 'sync' || $request->boolean('sync')) {
@@ -175,6 +182,7 @@ class NewsSummaryController extends Controller
 
         return [
             'session_id' => $session->id,
+            'reference_count' => $session->requested_references ?? config('news.default_reference_count', 8),
             'status' => $session->status,
             'current_stage' => $session->current_stage ?? ($session->status === 'completed' ? 'completed' : 'initializing'),
             'stage_label' => $session->stage_label ?? ($session->status === 'completed' ? 'Selesai' : 'Mempersiapkan pencarian'),

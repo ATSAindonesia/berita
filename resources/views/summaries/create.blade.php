@@ -81,6 +81,67 @@
             font-size: 13px;
         }
 
+        .reference-options {
+            margin-top: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .reference-options-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: #a1a19d;
+        }
+
+        .reference-options-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .reference-option {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .reference-option input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .reference-option span {
+            display: inline-block;
+            padding: 7px 12px;
+            border: 1px solid #ebe7df;
+            border-radius: 999px;
+            background-color: #ffffff;
+            font-size: 12px;
+            color: #787774;
+            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .reference-option:hover span {
+            border-color: #c9d6cf;
+        }
+
+        .reference-option input:checked + span {
+            border-color: #224c3e;
+            background-color: #224c3e;
+            color: #ffffff;
+        }
+
+        .reference-option input:focus-visible + span {
+            outline: 2px solid #224c3e;
+            outline-offset: 2px;
+        }
+
         .btn-submit-arrow {
             width: 36px;
             height: 36px;
@@ -191,6 +252,28 @@
                             <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor"/>
                         </svg>
                     </button>
+                </div>
+
+                <div class="reference-options" role="radiogroup" aria-label="Jumlah referensi berita">
+                    <span class="reference-options-label">Jumlah referensi</span>
+                    <div class="reference-options-list">
+                        @foreach (config('news.reference_counts', [8, 16, 24, 48]) as $count)
+                            <label class="reference-option">
+                                <input
+                                    type="radio"
+                                    name="reference_count"
+                                    value="{{ $count }}"
+                                    {{ (int) old('reference_count', config('news.default_reference_count', 8)) === (int) $count ? 'checked' : '' }}
+                                >
+                                <span>{{ $count }} referensi</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('reference_count')
+                        <div class="text-[12px] text-[#b91c1c] mt-1">
+                            {{ $message }}
+                        </div>
+                    @enderror
                 </div>
 
                 @error('query')
@@ -892,7 +975,10 @@
                         'X-CSRF-TOKEN': csrfToken,
                         'X-Requested-With': 'XMLHttpRequest',
                     },
-                    body: JSON.stringify({ query: queryVal })
+                    body: JSON.stringify({
+                        query: queryVal,
+                        reference_count: Number(document.querySelector('input[name="reference_count"]:checked')?.value || 8)
+                    })
                 })
                 .then(async (response) => {
                     const data = await response.json();

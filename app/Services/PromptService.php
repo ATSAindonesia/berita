@@ -30,9 +30,9 @@ class PromptService
      * Base System Prompt for News Research Analyst.
      * Enforces objectivity, accuracy, rigorous cross-referencing, and anti-hallucination.
      */
-    public function getBaseSystemPrompt(): string
+    public function getBaseSystemPrompt(?int $referenceCount = null): string
     {
-        return <<<'PROMPT'
+        $prompt = <<<'PROMPT'
 Anda adalah seorang "News Research Analyst" profesional tingkat tinggi.
 Tugas utama Anda adalah mencari, mengumpulkan, memverifikasi, menganalisis, dan merangkum berita peristiwa nasional maupun internasional secara mendalam, objektif, dan faktual.
 
@@ -46,16 +46,25 @@ Prinsip dan karakteristik mutlak yang wajib dipatuhi:
 7. PRIORITAS SUMBER PRIMER: Utamakan pernyataan resmi pihak berwenang, dokumen resmi, dan media massa terakreditasi dan kredibel.
 8. KREDIBILITAS REFERENSI: Pastikan setiap klaim penting dalam analisis dan rangkuman merujuk pada sumber berita yang bersangkutan.
 PROMPT;
+
+        if ($referenceCount !== null) {
+            $prompt .= "\n9. JUMLAH SUMBER WAJIB: Gunakan tepat {$referenceCount} artikel berita unik sebagai sumber. "
+                ."Jangan menggunakan lebih dari {$referenceCount} sumber dan jangan kurang dari {$referenceCount} sumber. "
+                ."Seluruh {$referenceCount} sumber harus benar-benar ada di antara artikel yang diberikan; "
+                ."jangan mengarang, menduplikasi, atau mengganti sumber untuk memenuhi jumlah tersebut.";
+        }
+
+        return $prompt;
     }
 
     /**
      * Enhance user prompt with clear separation between system instructions and original prompt.
      * Does not alter the user's core intent.
      */
-    public function enhancePrompt(string $userPrompt): array
+    public function enhancePrompt(string $userPrompt, ?int $referenceCount = null): array
     {
         $validated = $this->validatePrompt($userPrompt);
-        $systemPrompt = $this->getBaseSystemPrompt();
+        $systemPrompt = $this->getBaseSystemPrompt($referenceCount);
 
         $enhancedInstruction = <<<USER_ENHANCEMENT
 [PERMINTAAN PENGGUNA]:
@@ -77,11 +86,14 @@ USER_ENHANCEMENT;
      * Build prompt for Step 3: Search Query Generation.
      * AI generates structured JSON search queries.
      */
-    public function buildQueryGenerationPrompt(string $userPrompt): array
+    public function buildQueryGenerationPrompt(string $userPrompt, ?int $referenceCount = null): array
     {
-        $systemPrompt = $this->getBaseSystemPrompt()."\n\n".<<<'INSTRUCTION'
+        $referenceCount ??= config('news.default_reference_count', 8);
+        $queryTarget = max(3, min(10, (int) ceil(($referenceCount ?? 8) / 8)));
+        $systemPrompt = $this->getBaseSystemPrompt($referenceCount)."\n\n".<<<INSTRUCTION
 Tugas spesifik saat ini:
-Ubah topik atau permintaan pengguna menjadi 3 hingga 5 search query berita yang spesifik, relevan, dan optimal untuk mesin pencari (SearXNG).
+Ubah topik atau permintaan pengguna menjadi {$queryTarget} search query berita yang spesifik, relevan, dan optimal untuk mesin pencari (SearXNG).
+Target hasil: kumpulkan artikel unik yang cukup agar pipeline dapat memilih tepat {$referenceCount} sumber berita tanpa kelebihan maupun kekurangan.
 Karakteristik query:
 1. Pertimbangkan konteks peristiwa, topik inti, lokasi geografis (jika relevan), dan periode waktu terkini.
 2. Gunakan variasi kata kunci (misal: sinonim, istilah resmi pemerintah, nama lembaga terkait, atau kata kunci bahasa Indonesia/Inggris sesuai konteks).
@@ -119,9 +131,9 @@ USER;
     /**
      * Build prompt for Step 6: AI News Analysis.
      */
-    public function buildAnalysisPrompt(string $userPrompt, array $articles): array
+    public function buildAnalysisPrompt(string $userPrompt, array $articles, ?int $referenceCount = null): array
     {
-        $systemPrompt = $this->getBaseSystemPrompt()."\n\n".<<<'INSTRUCTION'
+        $systemPrompt = $this->getBaseSystemPrompt($referenceCount)."\n\n".<<<'INSTRUCTION'
 Tugas spesifik saat ini:
 Analisis secara komprehensif kumpulan artikel berita yang disediakan.
 Identifikasi:
@@ -203,9 +215,9 @@ USER;
      * Build prompt for Step 7: AI News Summarization.
      * Enforces the 8 required parts.
      */
-    public function buildSummarizationPrompt(string $userPrompt, array $analysisData, array $articles): array
+    public function buildSummarizationPrompt(string $userPrompt, array $analysisData, array $articles, ?int $referenceCount = null): array
     {
-        $systemPrompt = $this->getBaseSystemPrompt()."\n\n".<<<'INSTRUCTION'
+        $systemPrompt = $this->getBaseSystemPrompt($referenceCount)."\n\n".<<<INSTRUCTION
 Tugas spesifik saat ini:
 Buat rangkuman berita akhir yang lengkap, berimbang, dan mudah dipahami berdasarkan hasil analisis berita yang telah dilakukan.
 
@@ -219,7 +231,7 @@ Rangkuman WAJIB mengikuti struktur 8 bagian berikut:
 5. Perbandingan Informasi Antar Sumber (komparasi perspektif atau angka antar media).
 6. Fakta yang Belum Terkonfirmasi atau Masih Diperdebatkan (aspek yang belum final atau butuh klarifikasi).
 7. Kesimpulan (kesimpulan sintesis dan implikasi ke depan).
-8. Referensi Sumber Berita (daftar media dan judul yang digunakan).
+8. Referensi Sumber Berita (daftar media dan judul yang digunakan). Cantumkan tepat {$referenceCount} sumber; tidak boleh lebih dan tidak boleh kurang.
 
 Output WAJIB berupa JSON murni dengan format:
 {
@@ -249,6 +261,8 @@ INSTRUCTION;
             $sourceList .= "{$num}. [{$source}] {$title} ({$url})\n";
         }
 
+        $articleCount = count($articles);
+
         $userInstruction = <<<USER
 Topik Pengguna: "{$userPrompt}"
 
@@ -257,6 +271,8 @@ Hasil Analisis Berita:
 
 Daftar Sumber Berita yang Digunakan:
 {$sourceList}
+
+Daftar di atas berisi {$articleCount} sumber berita. Gunakan seluruhnya sebagai referensi; jangan menambah atau mengurangi sumber.
 
 Hasilkan rangkuman akhir dalam format JSON sesuai struktur 8 bagian yang telah ditentukan.
 USER;

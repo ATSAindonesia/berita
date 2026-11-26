@@ -9,8 +9,9 @@ use App\Services\PromptService;
 use App\Services\SearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Tests\TestCase;
+use Illuminate\Support\Facades\Bus;
 
+use Tests\TestCase;
 class AINewsPipelineTest extends TestCase
 {
     use RefreshDatabase;
@@ -276,5 +277,45 @@ HTML;
             'session_id' => $session->id,
             'status' => 'pending',
         ]);
+    }
+
+    public function test_store_accepts_only_supported_reference_counts(): void
+    {
+        Bus::fake();
+
+        $this->postJson('/summaries', [
+            'query' => 'harga beras naik',
+            'reference_count' => 12,
+        ])->assertStatus(422)->assertJsonValidationErrors('reference_count');
+
+        $response = $this->postJson('/summaries', [
+            'query' => 'harga beras naik',
+            'reference_count' => 16,
+        ])->assertStatus(202);
+
+        $this->assertSame(16, $response->json('reference_count'));
+        $this->assertDatabaseHas('search_sessions', [
+            'id' => $response->json('session_id'),
+            'requested_references' => 16,
+        ]);
+    }
+
+    public function test_filtering_never_exceeds_requested_reference_count(): void
+    {
+        $articles = [];
+        for ($index = 0; $index < 20; $index++) {
+            $title = 'Beras '.md5((string) $index).' harga naik';
+            $url = "https://media-a.com/berita-{$index}";
+            $articles[] = [
+                'url' => $url,
+                'canonical_url' => $url,
+                'title' => $title,
+                'clean_content' => 'Harga beras naik di pasar induk dan mempengaruhi inflasi nasional.',
+            ];
+        }
+
+        $filtered = app(NewsFilteringService::class)->filterAndDeduplicate($articles, 'harga beras naik', 16);
+
+        $this->assertCount(16, $filtered['articles']);
     }
 }
