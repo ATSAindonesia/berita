@@ -58,17 +58,15 @@ class AIService
                 ['role' => 'user', 'content' => $userPrompt],
             ],
             'temperature' => $options['temperature'] ?? 0.2,
-            'max_tokens' => $options['max_tokens'] ?? 3000,
+            // Default 2500 token: cukup untuk JSON 8 bagian, lebih cepat dari 3000.
+            'max_tokens' => $options['max_tokens'] ?? 2500,
         ];
 
         try {
             $response = Http::timeout($this->timeout)
                 ->withToken($this->apiKey)
-                ->retry($this->maxRetries, 1000, function (Exception $exception) {
-                    Log::warning('Retrying AI API call due to error: '.$exception->getMessage());
-
-                    return true;
-                }, throw: false)
+                // Retry internal dimatikan: retry ditangani di level job (callAiWithRetry)
+                // agar tidak terjadi retry berlapis yang membuat pipeline sangat lambat.
                 ->post($endpoint, $payload);
 
             if ($response->failed()) {

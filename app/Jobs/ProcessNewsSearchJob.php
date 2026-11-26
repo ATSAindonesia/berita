@@ -250,7 +250,7 @@ class ProcessNewsSearchJob implements ShouldQueue
             );
 
             // ==========================================
-            // Stage 7: AI News Analysis
+            // Stage 7: AI News Analysis (retry + backoff)
             // ==========================================
             // Stop before spending further AI calls if the user cancelled.
             if ($this->isCancelled($session)) {
@@ -266,7 +266,10 @@ class ProcessNewsSearchJob implements ShouldQueue
                 ['articles_count' => $articlesCount]
             );
 
-            $analysisBundle = $newsAnalysisService->analyze($userPrompt, $filteredArticles);
+            $analysisBundle = $this->callAiWithRetry(
+                fn () => $newsAnalysisService->analyze($userPrompt, $filteredArticles),
+                'analisis berita'
+            );
             $newsStorageService->recordAiPrompt(
                 $session,
                 'analysis',
@@ -277,7 +280,7 @@ class ProcessNewsSearchJob implements ShouldQueue
             );
 
             // ==========================================
-            // Stage 8: AI News Summarization
+            // Stage 8: AI News Summarization (retry + backoff)
             // ==========================================
             if ($this->isCancelled($session)) {
                 return;
@@ -291,7 +294,10 @@ class ProcessNewsSearchJob implements ShouldQueue
                 90
             );
 
-            $summaryBundle = $summaryService->summarize($userPrompt, $analysisBundle['analysis'], $filteredArticles);
+            $summaryBundle = $this->callAiWithRetry(
+                fn () => $summaryService->summarize($userPrompt, $analysisBundle['analysis'], $filteredArticles),
+                'penyusunan rangkuman'
+            );
             $newsStorageService->recordAiPrompt(
                 $session,
                 'summarization',
@@ -300,6 +306,14 @@ class ProcessNewsSearchJob implements ShouldQueue
                 $summaryBundle['ai_response_raw'],
                 $summaryBundle['model']
             );
+
+            // Jika AI gagal total, jangan simpan placeholder bohong — gagalkan sesi secara jujur.
+            if (! empty($summaryBundle['ai_failed'])) {
+                throw new RuntimeException(
+                    'Layanan AI sedang tidak tersedia, rangkuman tidak dapat dibuat. '
+                    .$sourcesCount.' sumber berita sudah ditemukan — silakan coba lagi nanti.'
+                );
+            }
 
             // ==========================================
             // Stage 9: Database Storage
@@ -366,6 +380,38 @@ class ProcessNewsSearchJob implements ShouldQueue
         Log::info("ProcessNewsSearchJob: session #{$session->id} was cancelled; stopping pipeline.");
 
         return true;
+    }
+
+    /**
+     * Call an AI-producing callable with retry + exponential backoff on transient failures
+     * (e.g. HTTP 503 / 429 / 5xx from the provider). Returns the result on success, or
+     * throws the last exception when retries are exhausted.
+     */
+    protected function callAiWithRetry(callable $callback, string $label, int $maxAttempts = 3): array
+    {
+        $attempt = 0;
+
+        while (true) {
+            $attempt++;
+
+            try {
+                return $callback();
+            } catch (Exception $e) {
+                $message = $e->getMessage();
+                $transient = (bool) preg_match('/Status (429|5\d\d)/i', $message)
+                    || str_contains(strtolower($message), 'timed out')
+                    || str_contains(strtolower($message), 'connection');
+
+                if (! $transient || $attempt >= $maxAttempts) {
+                    throw $e;
+                }
+
+                $sleepSeconds = 2 ** $attempt; // 2, 4, 8...
+                Log::warning("ProcessNewsSearchJob: {$label} gagal (percobaan {$attempt}/{$maxAttempts}), "
+                    ."mengulang dalam {$sleepSeconds}s: {$message}");
+                sleep($sleepSeconds);
+            }
+        }
     }
 
     /**

@@ -46,6 +46,8 @@ class SummaryService
                 'user_prompt' => $userPromptText,
                 'ai_response_raw' => json_encode($fallback, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
                 'model' => $model.' (fallback)',
+                // Tandai agar pemanggil tahu AI gagal total — jangan simpan placeholder sebagai hasil.
+                'ai_failed' => true,
             ];
         }
     }

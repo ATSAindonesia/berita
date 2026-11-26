@@ -28,21 +28,33 @@ class ContentExtractionService
     }
 
     /**
-     * Batch extract content for a collection of search result items.
-     * Partial failures do not interrupt the overall extraction process.
+     * Batch extract content for a collection of search result items IN PARALLEL.
+     * Uses curl_multi so many URLs are fetched concurrently, cutting total time
+     * from (n x timeout) to roughly one timeout. Partial failures fall back to the
+     * SearXNG snippet so we always have usable content.
      */
     public function extractAll(array $items): array
     {
-        $extractedItems = [];
-
-        foreach ($items as $item) {
+        $urls = [];
+        foreach ($items as $key => $item) {
             $url = $item['url'] ?? '';
-            if (empty($url)) {
-                continue;
+            if (! empty($url)) {
+                $urls[$key] = $url;
             }
+        }
+
+        // Fetch all URLs concurrently. Returns html string keyed by item key.
+        $htmlMap = $this->fetchManyParallel($urls);
+
+        $extractedItems = [];
+        foreach ($items as $key => $item) {
+            $url = $item['url'] ?? '';
+            $html = $htmlMap[$key] ?? '';
 
             try {
-                $extracted = $this->extractArticle($url);
+                $extracted = ($html !== '' && mb_strlen($html) >= 200)
+                    ? $this->parseHtml($html, $url)
+                    : null;
 
                 if ($extracted !== null && ! empty($extracted['clean_content'])) {
                     $item['clean_content'] = $extracted['clean_content'];
@@ -75,6 +87,85 @@ class ContentExtractionService
         }
 
         return $extractedItems;
+    }
+
+    /**
+     * Fetch many URLs concurrently using curl_multi with a short per-request timeout.
+     * Returns associative array [itemKey => htmlBody] (empty string on failure).
+     */
+    protected function fetchManyParallel(array $urls): array
+    {
+        $results = array_fill_keys(array_keys($urls), '');
+
+        if (empty($urls)) {
+            return $results;
+        }
+
+        $maxBytes = 2 * 1024 * 1024; // batasi 2MB per URL agar tidak OOM di mesin RAM kecil.
+
+        $mh = curl_multi_init();
+        if ($mh === false) {
+            return $results;
+        }
+
+        $handles = [];
+        foreach ($urls as $key => $url) {
+            $ch = curl_init();
+            if ($ch === false) {
+                continue;
+            }
+            curl_setopt_array($ch, [
+                CURLOPT_URL => $url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS => 3,
+                CURLOPT_TIMEOUT => $this->timeout,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_SSL_VERIFYHOST => 0,
+                CURLOPT_ENCODING => '', // terima gzip/deflate
+                CURLOPT_USERAGENT => $this->userAgent,
+                CURLOPT_HTTPHEADER => [
+                    'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                    'Accept-Language: id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
+                ],
+                // Hentikan transfer begitu melewati maxBytes (via callback return 0).
+                CURLOPT_XFERINFOFUNCTION => function ($ch, $dlNow) use ($maxBytes) {
+                    return ($dlNow > $maxBytes) ? 1 : 0;
+                },
+            ]);
+            curl_multi_add_handle($mh, $ch);
+            $handles[$key] = $ch;
+        }
+
+        // Jalankan semua request secara paralel.
+        $running = null;
+        do {
+            $status = curl_multi_exec($mh, $running);
+            if ($status > CURLM_OK) {
+                break;
+            }
+            // tunggu aktivitas agar tidak busy-loop
+            if ($running > 0) {
+                curl_multi_select($mh, 1.0);
+            }
+        } while ($running > 0);
+
+        foreach ($handles as $key => $ch) {
+            $body = curl_multi_getcontent($ch);
+            $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            if ($httpCode >= 200 && $httpCode < 300 && is_string($body) && $body !== '') {
+                $results[$key] = $body;
+            } else {
+                Log::info("HTTP {$httpCode} fetching article from: {$urls[$key]}");
+            }
+            curl_multi_remove_handle($mh, $ch);
+            curl_close($ch);
+        }
+
+        curl_multi_close($mh);
+
+        return $results;
     }
 
     /**
