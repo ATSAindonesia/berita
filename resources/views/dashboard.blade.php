@@ -13,99 +13,15 @@
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
-
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            background-color: #f6f4ee;
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            color: #1e1e21;
-            min-height: 100vh;
-            padding: 32px 24px 64px 24px;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
-
-        .dashboard-container {
-            width: 100%;
-            max-width: 864px;
-            margin: 0 auto;
-        }
-
-        .font-serif-custom {
-            font-family: 'Newsreader', Georgia, Cambria, 'Times New Roman', serif;
-        }
-
-        .main-card {
-            background-color: #ffffff;
-            border: 1px solid #ebe7df;
-            border-radius: 18px;
-            min-height: 512px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-        }
-
-        .summary-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 18px 28px;
-            border-bottom: 1px solid #f2efe9;
-            text-decoration: none;
-            color: inherit;
-            transition: background-color 0.12s ease;
-        }
-
-        .summary-row:hover {
-            background-color: #faf8f5;
-        }
-
-        .btn-primary {
-            background-color: #224c3e;
-            color: #ffffff;
-            border: none;
-            border-radius: 9px;
-            height: 38px;
-            padding: 0 16px;
-            font-size: 13px;
-            font-weight: 500;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            text-decoration: none;
-            transition: background-color 0.15s ease, opacity 0.15s ease;
-        }
-
-        .btn-primary:hover {
-            background-color: #1a3c31;
-        }
-
-        .btn-primary:active {
-            opacity: 0.95;
-        }
-    </style>
 </head>
-<body>
+<body class="pt-8 px-6 pb-16">
 
     <div class="dashboard-container">
         <!-- Top Header -->
         <header class="flex items-start justify-between mb-7">
-            <div>
-                <h1 class="font-serif-custom text-[30px] font-normal leading-tight text-[#1e1e21] mb-1.5 select-none">
-                    Rangkuman berita
-                </h1>
-                <p class="text-[13px] text-[#787774] font-normal">
-                    Semua berita yang sudah kamu rangkum, tersimpan di satu tempat.
-                </p>
-            </div>
+            <h1 class="font-serif-custom text-[30px] font-normal leading-tight text-[#1e1e21] select-none">
+                Rangkuman berita
+            </h1>
 
             <!-- Action Button -->
             <a href="{{ route('summaries.create') }}" class="btn-primary select-none">
@@ -125,9 +41,9 @@
         @endif
 
         <!-- Main Card -->
-        <main class="main-card">
+        <main class="flex flex-col min-h-[512px] overflow-hidden bg-white border border-[#ebe7df] rounded-[18px] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
             <!-- Card Header -->
-            <div class="flex items-center justify-between px-7 pt-6 pb-4">
+            <div class="flex items-center justify-between px-7 pt-7 pb-5">
                 <h2 class="font-serif-custom text-[19px] font-normal text-[#1e1e21]">
                     Terakhir dibuat
                 </h2>
@@ -148,7 +64,7 @@
                                 </h3>
                                 <div class="flex items-center text-[12px] text-[#8e8d8a]">
                                     <span class="uppercase tracking-widest text-[10.5px] font-medium text-[#9c9b98]">TOPIK</span>
-                                    <span class="text-[#c4c2bc] mx-2 font-bold">·</span>
+                                    <span class="text-[#c4c2bc] mx-2">·</span>
                                     <span class="lowercase font-mono text-[11.5px] text-[#8e8d8a]">{{ $summary->category }}</span>
                                 </div>
                             </div>
@@ -186,7 +102,7 @@
                     <h3 class="font-serif-custom text-[21px] font-normal text-[#1e1e21] mb-2">
                         Belum ada rangkuman berita
                     </h3>
-                    
+
                     <p class="text-[13px] text-[#787774] max-w-sm mb-6 leading-relaxed">
                         Data masih kosong. Mulai rangkum berita pertama Anda dan semua poin penting serta referensi akan tertata rapi di sini.
                     </p>

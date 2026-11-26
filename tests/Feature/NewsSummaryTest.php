@@ -76,7 +76,8 @@ class NewsSummaryTest extends TestCase
 
         $summary = NewsSummary::first();
         $this->assertNotNull($summary);
-        $this->assertStringContainsString('Harga beras naik', $summary->title);
+        // Prompt is no longer echoed verbatim in the title.
+        $this->assertSame('Laporan Analisis Terkini', $summary->title);
         $this->assertGreaterThan(0, $summary->references()->count());
 
         // Verify it appears on the dashboard

@@ -21,6 +21,53 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Indonesian Media Whitelist (media-ind.md)
+    |--------------------------------------------------------------------------
+    |
+    | Daftar 30 media berita Indonesia yang diizinkan sebagai sumber.
+    | kunci = domain host (tanpa "www."), nilai = nama resmi media.
+    | Hanya artikel dari domain ini yang diproses oleh pipeline.
+    |
+    */
+    'indonesian_media' => [
+        // Nasional & General News
+        'kompas.com' => 'Kompas',
+        'detik.com' => 'Detik',
+        'tempo.co' => 'Tempo',
+        'antaranews.com' => 'ANTARA',
+        'cnnindonesia.com' => 'CNN Indonesia',
+        'liputan6.com' => 'Liputan6',
+        'tribunnews.com' => 'Tribunnews',
+        'republika.co.id' => 'Republika',
+        'merdeka.com' => 'Merdeka.com',
+        'suara.com' => 'Suara.com',
+        // Nasional Lainnya
+        'okezone.com' => 'Okezone',
+        'sindonews.com' => 'Sindonews',
+        'kumparan.com' => 'Kumparan',
+        'idntimes.com' => 'IDN Times',
+        'jawapos.com' => 'Jawa Pos',
+        'mediaindonesia.com' => 'Media Indonesia',
+        'beritasatu.com' => 'BeritaSatu',
+        'tvonenews.com' => 'tvOne News',
+        'inews.id' => 'iNews',
+        'viva.co.id' => 'Viva',
+        // Ekonomi, Bisnis & Data
+        'cnbcindonesia.com' => 'CNBC Indonesia',
+        'bisnis.com' => 'Bisnis Indonesia',
+        'kontan.co.id' => 'Kontan',
+        'katadata.co.id' => 'Katadata',
+        'wartaekonomi.co.id' => 'Warta Ekonomi',
+        // Investigasi, Opini & Alternatif
+        'tirto.id' => 'Tirto',
+        'thejakartapost.com' => 'The Jakarta Post',
+        'jakartaglobe.id' => 'The Jakarta Globe',
+        'kbr.id' => 'KBR',
+        'pikiran-rakyat.com' => 'Pikiran Rakyat',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | AI Service Configuration
     |--------------------------------------------------------------------------
     |

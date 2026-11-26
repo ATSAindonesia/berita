@@ -75,6 +75,7 @@ class AINewsPipelineTest extends TestCase
 
         $this->assertCount(1, $results, 'Normalized duplicate URLs must be deduplicated during aggregation');
         $this->assertEquals('news.detik.com', $results[0]['domain']);
+        $this->assertEquals('Detik', $results[0]['source_name']);
         $this->assertEquals('Harga Beras Naik Signifikan', $results[0]['title']);
     }
 

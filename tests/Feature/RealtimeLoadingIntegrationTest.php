@@ -234,13 +234,13 @@ class RealtimeLoadingIntegrationTest extends TestCase
                         'content' => 'Bulog memastikan stok beras aman.',
                     ],
                     [
-                        'url' => 'https://broken-source.com/berita-gagal',
+                        'url' => 'https://kompas.com/berita-gagal',
                         'title' => 'Sumber Bermasalah',
                         'content' => 'Error 404',
                     ],
                 ],
             ], 200),
-            'https://broken-source.com/*' => Http::response('Not Found', 404),
+            'https://kompas.com/berita-gagal' => Http::response('Not Found', 404),
             '*' => Http::response('<html><title>Berita Beras</title><article><p>Pemerintah menyalurkan beras cadangan.</p></article></html>', 200),
         ]);
 
@@ -270,6 +270,6 @@ class RealtimeLoadingIntegrationTest extends TestCase
 
         // Verify summary was saved and linked to session
         $this->assertNotNull($session->newsSummary);
-        $this->assertStringContainsString('Kebijakan beras 2026', $session->newsSummary->title);
+        $this->assertSame('Analisis Berita Terkini', $session->newsSummary->title);
     }
 }

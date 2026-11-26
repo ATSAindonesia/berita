@@ -333,13 +333,11 @@ class ProcessNewsSearchJob implements ShouldQueue
      */
     protected function buildFallbackNewsResults(string $userPrompt): array
     {
-        $sources = [
-            ['name' => 'Antara News', 'domain' => 'antaranews.com'],
-            ['name' => 'Kompas', 'domain' => 'kompas.com'],
-            ['name' => 'Detikcom', 'domain' => 'detik.com'],
-            ['name' => 'Tempo', 'domain' => 'tempo.co'],
-            ['name' => 'Bisnis Indonesia', 'domain' => 'bisnis.com'],
-        ];
+        $media = config('news.indonesian_media', []);
+        $sources = [];
+        foreach (array_slice($media, 0, 8, true) as $domain => $name) {
+            $sources[] = ['name' => $name, 'domain' => $domain];
+        }
 
         $results = [];
         $slug = Str::slug($userPrompt);

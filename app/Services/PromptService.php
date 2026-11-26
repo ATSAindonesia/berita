@@ -86,6 +86,10 @@ Karakteristik query:
 1. Pertimbangkan konteks peristiwa, topik inti, lokasi geografis (jika relevan), dan periode waktu terkini.
 2. Gunakan variasi kata kunci (misal: sinonim, istilah resmi pemerintah, nama lembaga terkait, atau kata kunci bahasa Indonesia/Inggris sesuai konteks).
 3. Buat query dalam bentuk frase pencarian mesin telusur yang efektif (hindari kalimat tanya panjang yang tidak lazim di search engine).
+4. Prioritaskan hasil dari 30 media berita Indonesia berikut, gunakan nama media sebagai kata kunci bila relevan:
+   Kompas, Detik, Tempo, ANTARA, CNN Indonesia, Liputan6, Tribunnews, Republika, Merdeka.com, Suara.com,
+   Okezone, Sindonews, Kumparan, IDN Times, Jawa Pos, Media Indonesia, BeritaSatu, tvOne News, iNews, Viva,
+   CNBC Indonesia, Bisnis Indonesia, Kontan, Katadata, Warta Ekonomi, Tirto, The Jakarta Post, The Jakarta Globe, KBR, Pikiran Rakyat.
 
 Output WAJIB berupa JSON murni dengan format berikut:
 {
@@ -207,8 +211,10 @@ Buat rangkuman berita akhir yang lengkap, berimbang, dan mudah dipahami berdasar
 
 Rangkuman WAJIB mengikuti struktur 8 bagian berikut:
 1. Judul Rangkuman (padat, informatif, menarik, dan objektif).
-2. Ringkasan Utama (ikhtisar eksekutif 2-4 paragraf yang menjawab 5W+1H).
-3. Poin-Poin Penting (daftar bullet points hal-hal terpenting).
+   JANGAN menyalin atau mengutip permintaan pengguna sebagai judul.
+   Tuliskan inti peristiwa/tema berita itu sendiri sebagai judul editorial.
+2. Ringkasan Utama (prosa panjang 4-6 paragraf yang menyusun alur peristiwa secara utuh dari fakta di semua artikel: apa yang terjadi, siapa pelakunya, kapan, di mana, bagaimana, mengapa penting, serta dampaknya). JANGAN menulis meta-komentar tentang jumlah artikel, kelengkapan data, atau proses analisis. JANGAN menggunakan daftar kategori 5W+1H secara eksplisit. Tulis seperti laporan berita yang mengalir, berbasis fakta nyata dari sumber. Jika data tertentu memang tidak ada di sumber, cukup tidak menyebutnya — jangan membuat daftar "yang tidak ada".
+3. Poin-Poin Penting / Fakta Utama (kumpulkan SEMUA fakta konkret dari keseluruhan berita menjadi daftar bullet point: angka, tanggal, nama, kutipan, peristiwa, kebijakan, dll). Setiap bullet harus berisi satu fakta positif, bukan pernyataan bahwa sesuatu "tidak ada" atau "belum tersedia". JANGAN memasukkan catatan tentang proses permintaan, jumlah artikel, atau metode analisis.
 4. Kronologi Peristiwa (linimasa peristiwa berurutan jika ada).
 5. Perbandingan Informasi Antar Sumber (komparasi perspektif atau angka antar media).
 6. Fakta yang Belum Terkonfirmasi atau Masih Diperdebatkan (aspek yang belum final atau butuh klarifikasi).

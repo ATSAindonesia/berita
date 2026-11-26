@@ -56,17 +56,7 @@ class SummaryService
     protected function normalizeSummaryOutput(array $data, string $userPrompt, array $articles): array
     {
         $rawTitle = ! empty($data['title']) ? trim($data['title']) : '';
-        $prefix = Str::ucfirst($userPrompt);
-
-        if (empty($rawTitle)) {
-            $title = "{$prefix}: Poin Penting Hari Ini";
-        } elseif (preg_match('/^'.preg_quote($userPrompt, '/').'/i', $rawTitle)) {
-            $title = preg_replace('/^'.preg_quote($userPrompt, '/').'/i', $prefix, $rawTitle);
-        } elseif (! str_contains(strtolower($rawTitle), strtolower($userPrompt))) {
-            $title = "{$prefix}: {$rawTitle}";
-        } else {
-            $title = $rawTitle;
-        }
+        $title = $this->buildTitle($rawTitle, $userPrompt);
         $summary = ! empty($data['summary']) ? trim($data['summary']) : "Rangkuman komprehensif mengenai {$userPrompt} berdasarkan analisis berbagai sumber berita.";
 
         $keyPoints = [];
@@ -128,21 +118,78 @@ class SummaryService
     }
 
     /**
+     * Build a clean editorial title from the AI/fallback raw title.
+     *
+     * Rules:
+     * - Strip command/request prefixes ("Cari", "Buat rangkuman", "Berita tentang", dsb).
+     * - Strip the user prompt if it was echoed back verbatim.
+     * - Never prepend the prompt to the title.
+     * - Fall back to a neutral editorial title when nothing usable remains.
+     */
+    protected function buildTitle(string $rawTitle, string $userPrompt): string
+    {
+        $title = trim($rawTitle);
+        $trimmedPrompt = trim($userPrompt);
+
+        // Strip the user prompt if it was echoed back verbatim
+        if ($trimmedPrompt !== '') {
+            $title = trim(preg_replace(
+                '/^'.preg_quote($trimmedPrompt, '/').'[\s\-—:]*/iu',
+                '',
+                $title
+            ) ?? $title);
+
+            $title = trim(preg_replace(
+                '/[\s\-—:]*'.preg_quote($trimmedPrompt, '/').'$/iu',
+                '',
+                $title
+            ) ?? $title);
+        }
+
+        // Strip command/request prefixes, e.g. "Cari 5 berita tentang ..."
+        $title = trim((string) preg_replace(
+            '/^\s*(cari|temukan|buat\s+rangkuman|buat|rangkum|rangkuman|berita\s+tentang|berita)\b[\s\-—:]*\d*\s*(berita\s+)?(tentang\s+|mengenai\s+)?/iu',
+            '',
+            $title
+        ));
+
+        $title = trim((string) preg_replace('/^[\s\-—:]+|[\s\-—:]+$/u', '', $title));
+        if ($title !== '') {
+            $title = Str::ucfirst($title);
+        }
+
+        if ($title === '' || mb_strlen($title) < 8) {
+            // Fallback: derive a neutral title from the prompt by stripping
+            // any leading command phrases and truncating to a reasonable length.
+            $topic = (string) preg_replace(
+                '/^\s*(cari|temukan|buat\s+rangkuman|buat|rangkum|rangkuman|berita\s+tentang|berita|tentang|mengenai)\b[\s\-—:]*\d*\s*(berita\s+)?(tentang\s+|mengenai\s+)?/iu',
+                '',
+                $trimmedPrompt
+            );
+            $topic = trim((string) preg_replace('/^[\s\-—:]+|[\s\-—:]+$/u', '', $topic));
+            if (mb_strlen($topic) > 80) {
+                $topic = mb_substr($topic, 0, 77).'…';
+            }
+            $title = $topic !== '' ? Str::ucfirst($topic) : 'Rangkuman Berita';
+        }
+
+        return $title;
+    }
+
+    /**
      * Construct heuristic fallback summary adhering to 8-part structure.
      */
     protected function buildFallbackSummary(string $userPrompt, array $analysisData, array $articles): array
     {
-        $title = Str::ucfirst($userPrompt).': Poin Penting Hari Ini';
-        $summary = "Rangkuman komprehensif mengenai {$userPrompt}. Berdasarkan analisis multi-sumber berita terpercaya, isu ini memicu sorotan luas terkait perkembangan terbaru serta respon aktif dari berbagai pemangku kepentingan.";
+        $title = $this->buildTitle('', $userPrompt);
+        $summary = "Rangkuman otomatis berdasarkan fakta-fakta yang tersedia tentang {$userPrompt}. Isu ini masih berkembang, sehingga tetap diperlukan pemantauan terhadap perkembangan selanjutnya.";
 
         $keyPoints = [];
         if (! empty($analysisData['main_facts']) && is_array($analysisData['main_facts'])) {
-            $keyPoints = array_slice($analysisData['main_facts'], 0, 5);
+            $keyPoints = array_values(array_filter(array_map('trim', array_slice($analysisData['main_facts'], 0, 10))));
         } else {
             $keyPoints = [
-                "Isu '{$userPrompt}' menjadi topik bahasan utama di berbagai kanal berita.",
-                'Pihak berwenang dan pemangku kepentingan tengah mengkaji langkah-langkah responsif.',
-                'Masyarakat dan pemerhati publik mengharapkan kejelasan serta transparansi tindak lanjut.',
+                "Fakta-inti perihal {$userPrompt} belum dapat dikonsolidasikan lengkap dari sumber yang tersedia.",
             ];
         }
 
@@ -157,7 +204,7 @@ class SummaryService
             $chronologyText = 'Peristiwa ini berlangsung dalam rentang waktu terdekat seiring dengan munculnya laporan perdana di media nasional.';
         }
 
-        $sourceComp = 'Sebagian besar media memiliki kesamaan dalam melaporkan fakta dasar peristiwa, dengan beberapa perbedaan pada fokus dampak sektoral.';
+        $sourceComp = 'Perbandingan antar sumber belum dapat dibuat karena bahan yang dikumpulkan belum memadai untuk diperbandingkan.';
         if (! empty($analysisData['source_comparison']['agreements'])) {
             $sourceComp = $analysisData['source_comparison']['agreements'].' '.($analysisData['source_comparison']['discrepancies'] ?? '');
         }

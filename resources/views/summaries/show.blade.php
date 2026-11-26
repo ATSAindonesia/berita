@@ -213,16 +213,6 @@
         </svg>
         <span>Kembali ke dashboard</span>
       </a>
-
-      <!-- Quick Toggle for Sidebar if collapsed -->
-      <button
-        type="button"
-        id="quickOpenSidebarBtn"
-        onclick="toggleSidebar(true)"
-        class="hidden box-border h-[36px] flex-row gap-[8px] px-3.5 justify-center items-center bg-[#FFFFFF] hover:bg-[#E5EFE7] [outline:1px_solid_#E1DCD0] [outline-offset:-0.5px] rounded-[10px] text-[13px] text-[#1D4B3C] font-sans-custom font-semibold cursor-pointer transition"
-      >
-        <span>+ Buka Tambah Prompt</span>
-      </button>
     </div>
 
     <!-- Main Container Matching read.md -->
@@ -266,12 +256,12 @@
       <!-- Body Row -->
       <div
         data-pencil-name="Body"
-        class="box-border w-full flex-1 flex flex-col lg:flex-row gap-[24px] px-4 sm:px-8 lg:p-[0px_0px_32px_64px] justify-start items-start"
+        class="box-border w-full flex-1 flex flex-col lg:flex-row gap-[24px] px-4 sm:px-8 lg:p-[0px_0px_32px_64px] justify-start items-stretch"
       >
         <!-- Kertas Rangkuman -->
         <div
           data-pencil-name="Kertas Rangkuman"
-          class="box-border flex-1 w-full min-h-[600px] flex flex-col gap-[18px] p-6 sm:p-[32px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#E1DCD0] [outline-offset:-0.5px] rounded-[20px] overflow-hidden shadow-sm"
+          class="box-border w-full max-w-[880px] mx-auto min-h-[600px] flex flex-col gap-[18px] p-6 sm:p-[32px] justify-start items-start bg-[#FFFFFF] [outline:1px_solid_#E1DCD0] [outline-offset:-0.5px] rounded-[20px] overflow-hidden shadow-sm"
         >
           <!-- Paper Header -->
           <div
@@ -285,6 +275,21 @@
               RANGKUMAN · {{ $totalPoints }} POIN
             </div>
             <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick="openPromptModal()"
+                data-pencil-name="Tombol Tambah Prompt"
+                class="box-border w-fit shrink-0 h-[40px] flex flex-row gap-[8px] p-[0px_14px] justify-center items-center bg-[#224C3E] hover:bg-[#1a3c31] rounded-[10px] cursor-pointer border-0 transition"
+                aria-label="Tambah prompt"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <div class="text-[13px] text-[#FFFFFF] font-sans-custom font-semibold [white-space:nowrap]">
+                  Tambah Prompt
+                </div>
+              </button>
               <button
                 type="button"
                 onclick="openReferencesModal()"
@@ -394,64 +399,44 @@
             </div>
           @endforelse
         </div>
+      </div>
+    </div>
 
-        <!-- Sidebar Prompt matching read.md -->
-        <div
-          id="sidebarPrompt"
-          data-pencil-name="Sidebar Prompt"
-          class="box-border w-full lg:w-[359.5px] shrink-0 flex flex-col gap-[14px] p-[20px_24px_28px_24px] justify-start items-start bg-[#FFFFFF] border-0 lg:[border-width:0px_0px_0px_1px] [border-style:solid] [border-color:#E1DCD0] [margin:0px_0px_0px_-0.5px] rounded-[20px] lg:rounded-[20px_0px_0px_20px] shadow-sm transition-all duration-300"
-        >
-          <!-- Sidebar Header -->
-          <div
-            data-pencil-name="Sidebar Header"
-            class="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-between items-center"
-          >
-            <div
-              data-pencil-name="Sidebar Title"
-              class="text-[22px]/[normal] box-border text-[#14140F] font-serif-custom font-normal text-left [white-space:nowrap]"
-            >
-              Tambah Prompt
+    <!-- Prompt Modal -->
+    <div id="promptModal" class="modal-backdrop" onclick="closePromptModal(event)">
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <!-- Modal Header -->
+        <div class="p-6 border-b border-[#EDE9DF] flex items-center justify-between bg-[#FFFFFF]">
+          <div>
+            <div class="text-[10px] text-[#8C887B] font-mono-custom tracking-[1.4px] uppercase mb-1">
+              FOLLOW-UP
             </div>
-            <button
-              type="button"
-              onclick="toggleSidebar(false)"
-              data-pencil-name="Tombol Hide"
-              class="box-border w-[36px] shrink-0 h-[36px] flex flex-row gap-0 justify-center items-center bg-[#F6F4EF] hover:bg-[#edeae2] [outline:1px_solid_#E1DCD0] [outline-offset:-0.5px] rounded-[10px] cursor-pointer border-0 transition"
-              title="Sembunyikan sidebar"
-              aria-label="Sembunyikan sidebar"
-            >
-              <svg
-                data-pencil-name="Icon Hide"
-                viewBox="0 0 18 18"
-                preserveAspectRatio="xMidYMid meet"
-                data-icon-name="chevron-right"
-                data-icon-set="lucide"
-                xmlns="http://www.w3.org/2000/svg"
-                class="box-border w-[18px] shrink-0 h-[18px] overflow-visible"
-              >
-                <path
-                  d="M6.552 3.779q-.325 .11-.488 .396-.052 .11-.052 .325 0 .215 .052 .325 .058 .106 2.088 2.14l2.035 2.035-2.035 2.035q-2.03 2.034-2.088 2.144-.052 .106-.052 .303 0 .198 .044 .308 .048 .106 .171 .233 .128 .123 .233 .171 .11 .044 .308 .044 .197 0 .312-.061 .118-.066 2.447-2.395 2.334-2.334 2.395-2.448 .066-.119 .066-.334 0-.215-.057-.321-.053-.11-2.39-2.452l-1.855-1.837q-.431-.431-.593-.536-.128-.092-.255-.092h-.053q-.18 0-.233 .017z"
-                  fill="#5b584e"
-                />
-              </svg>
-            </button>
+            <h3 class="font-serif-custom text-[24px] text-[#14140F] font-normal m-0">
+              Tambah Prompt
+            </h3>
           </div>
-
-          <!-- Sidebar Desc -->
-          <div
-            data-pencil-name="Sidebar Desc"
-            class="text-[13px]/[20px] box-border w-full text-[#5B584E] font-sans-custom font-normal text-left"
+          <button
+            type="button"
+            onclick="closePromptModal()"
+            class="w-9 h-9 rounded-[10px] bg-[#F6F4EF] hover:bg-[#edeae2] [outline:1px_solid_#E1DCD0] [outline-offset:-0.5px] flex items-center justify-center text-[#5B584E] hover:text-[#14140F] transition cursor-pointer border-0"
+            aria-label="Tutup modal"
           >
-            Minta AI memperdalam, membandingkan, atau memfilter rangkuman ini sesuai kebutuhanmu.
-          </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
 
-          <!-- Prompt Form inside Prompt Box -->
+        <!-- Modal Body -->
+        <div class="p-6 flex flex-col gap-4 overflow-y-auto" style="max-height: 65vh;">
+          <p class="text-[13px]/[20px] text-[#5B584E] font-sans-custom m-0">
+            Minta AI memperdalam, membandingkan, atau memfilter rangkuman ini sesuai kebutuhanmu.
+          </p>
+
           <form id="followUpForm" class="w-full flex flex-col gap-0 m-0">
             @csrf
-            <div
-              data-pencil-name="Prompt Box"
-              class="box-border w-full min-h-[180px] h-[220px] shrink-0 flex flex-col gap-0 p-[16px] justify-between items-start bg-[#F6F4EF] [outline:1px_solid_#EDE9DF] [outline-offset:-0.5px] rounded-[14px] focus-within:[outline:1px_solid_#1D4B3C] transition"
-            >
+            <div class="box-border w-full min-h-[160px] h-[180px] flex flex-col p-[16px] justify-between bg-[#F6F4EF] [outline:1px_solid_#EDE9DF] [outline-offset:-0.5px] rounded-[14px] focus-within:[outline:1px_solid_#1D4B3C] transition">
               <textarea
                 id="followUpInput"
                 class="w-full h-full bg-transparent border-0 outline-none resize-none text-[13px] text-[#14140F] placeholder-[#8C887B] font-sans-custom leading-[20px]"
@@ -464,60 +449,37 @@
               </div>
             </div>
 
-            <!-- Send Row -->
-            <div
-              data-pencil-name="Send Row"
-              class="box-border w-full h-fit shrink-0 flex flex-row gap-0 justify-end items-start mt-3"
-            >
+            <div class="flex justify-end mt-3">
               <button
                 type="submit"
                 id="followUpBtn"
-                data-pencil-name="Kirim Prompt"
-                class="box-border w-fit shrink-0 h-[48px] flex flex-row gap-[8px] p-[0px_18px] justify-center items-center bg-[#1D4B3C] hover:bg-[#163b2f] text-[#FFFFFF] rounded-[12px] cursor-pointer transition active:scale-[0.98] border-0 disabled:opacity-60 disabled:cursor-not-allowed"
+                class="h-[44px] flex items-center gap-[8px] px-[18px] bg-[#1D4B3C] hover:bg-[#163b2f] text-[#FFFFFF] rounded-[12px] cursor-pointer transition active:scale-[0.98] border-0 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <!-- Send Icon -->
-                <svg
-                  id="sendIcon"
-                  data-pencil-name="Send Icon"
-                  viewBox="0 0 16 16"
-                  preserveAspectRatio="xMidYMid meet"
-                  data-icon-name="send"
-                  data-icon-set="lucide"
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="box-border w-[16px] shrink-0 h-[16px] overflow-visible"
-                >
-                  <path
-                    d="M14.207 .672q-.016 .015-.031 .015-.047 0-.688 .208l-5.937 2.035q-6.176 2.109-6.321 2.175-.3 .141-.453 .438-.152 .297-.089 .602 .031 .222 .167 .425 .137 .2 .329 .309 .113 .051 2.742 1.105 2.633 1.055 2.746 1.121 .16 .079 .238 .254 .051 .067 1.106 2.7 1.054 2.629 1.105 2.757 .11 .192 .309 .329 .203 .136 .426 .183 .273 .031 .535-.078 .265-.113 .41-.34 .094-.109 .176-.351 .238-.657 2.285-6.664 2.051-6.008 2.066-6.086 .016-.114 0-.243-.047-.414-.375-.675-.328-.266-.746-.219zM9.777 5.281l-2.593 2.574-2.274-.91q-2.269-.914-2.254-.929l9.68-3.313q.016 0-2.559 2.578zM13.121 4.207q-.113 .305-1.664 4.832-1.457 4.289-1.473 4.305-.015 .015-.656-1.582l-1.183-2.946 5.152-5.152q0 0-.176 .543z"
-                    fill="#ffffff"
-                  />
+                <svg id="sendIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
                 </svg>
-                <!-- Spinner Icon -->
                 <svg id="spinIcon" class="hidden animate-spin w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                   <circle cx="12" cy="12" r="10" stroke-opacity="0.25" stroke="currentColor"/>
                   <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor"/>
                 </svg>
-                <div
-                  data-pencil-name="Send Label"
-                  class="text-[14px]/[normal] box-border text-[#FFFFFF] font-sans-custom font-semibold text-left [white-space:nowrap]"
-                >
-                  Kirim Prompt
-                </div>
+                <span class="text-[14px] font-semibold font-sans-custom">Kirim Prompt</span>
               </button>
             </div>
           </form>
 
-          <!-- Conversation History / Follow-up Responses -->
-          <div class="box-border w-full flex flex-col gap-2.5 mt-2 pt-3 border-t border-[#EDE9DF]">
-            <div class="text-[10px] text-[#8C887B] font-mono-custom tracking-[1.4px] uppercase font-normal">
+          <!-- Conversation History -->
+          <div class="w-full flex flex-col gap-2.5 pt-3 border-t border-[#EDE9DF]">
+            <div class="text-[10px] text-[#8C887B] font-mono-custom tracking-[1.4px] uppercase">
               Riwayat Tanya Jawab
             </div>
-            <div id="followUpHistory" class="box-border w-full flex flex-col gap-3 max-h-[360px] overflow-y-auto pr-1"></div>
+            <div id="followUpHistory" class="w-full flex flex-col gap-3"></div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- References Modal / Dialog -->
+    <!-- References Modal -->
     <div id="referencesModal" class="modal-backdrop" onclick="closeReferencesModal(event)">
       <div class="modal-box" onclick="event.stopPropagation()">
         <!-- Modal Header -->
@@ -623,28 +585,27 @@
         });
       }
 
-      // Sidebar Toggle Logic
-      function toggleSidebar(forceState) {
-        const sidebar = document.getElementById('sidebarPrompt');
-        const openBtn = document.getElementById('quickOpenSidebarBtn');
-        if (!sidebar) return;
+      // Prompt Modal Logic
+      function openPromptModal() {
+        const modal = document.getElementById('promptModal');
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => document.getElementById('followUpInput')?.focus(), 100);
+      }
 
-        const isCurrentlyHidden = sidebar.classList.contains('hidden');
-        const shouldShow = typeof forceState === 'boolean' ? forceState : isCurrentlyHidden;
-
-        if (shouldShow) {
-          sidebar.classList.remove('hidden');
-          if (openBtn) openBtn.classList.add('hidden');
-        } else {
-          sidebar.classList.add('hidden');
-          if (openBtn) openBtn.classList.remove('hidden');
+      function closePromptModal(e) {
+        if (!e || e.target === document.getElementById('promptModal') || !e.target.closest('.modal-box')) {
+          const modal = document.getElementById('promptModal');
+          modal.classList.remove('active');
+          document.body.style.overflow = '';
         }
       }
 
-      // Keyboard escape to close modals or sidebar
+      // Keyboard escape to close modals
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
           closeReferencesModal();
+          closePromptModal();
         }
       });
 

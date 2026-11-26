@@ -141,20 +141,23 @@ class SearchService
                 $url = $raw['url'] ?? '';
                 $title = trim(strip_tags($raw['title'] ?? ''));
                 $snippet = trim(strip_tags($raw['content'] ?? ''));
-                $engine = $raw['engine'] ?? 'SearXNG';
 
                 if (empty($url) || empty($title)) {
                     continue;
                 }
 
                 $domain = $this->extractDomain($url);
+                $sourceName = $this->resolveSourceName($domain);
+                if ($sourceName === null) {
+                    continue; // Hanya media dalam daftar media-ind.md yang diproses
+                }
                 $publishedAt = $this->parsePublishedDate($raw['publishedDate'] ?? null);
 
                 $items[] = [
                     'url' => $url,
                     'title' => $title,
                     'snippet' => $snippet,
-                    'source_name' => $engine,
+                    'source_name' => $sourceName,
                     'domain' => $domain,
                     'published_at' => $publishedAt,
                     'score' => isset($raw['score']) ? (float) $raw['score'] : null,
@@ -181,6 +184,31 @@ class SearchService
         }
 
         return preg_replace('/^www\./i', '', strtolower($host));
+    }
+
+    /**
+     * Resolve a result domain to the official media name from media-ind.md.
+     * Handles subdomains (e.g. news.detik.com -> detik.com).
+     *
+     * @return string|null Null when the domain is not in the whitelist.
+     */
+    public function resolveSourceName(string $domain): ?string
+    {
+        $host = preg_replace('/^www\./i', '', strtolower($domain));
+        $media = config('news.indonesian_media', []);
+
+        if (isset($media[$host])) {
+            return $media[$host];
+        }
+
+        // Match subdomains: news.detik.com -> detik.com
+        foreach ($media as $mediaDomain => $name) {
+            if (str_ends_with((string) $host, '.'.$mediaDomain)) {
+                return $name;
+            }
+        }
+
+        return null;
     }
 
     /**
