@@ -272,4 +272,87 @@ class RealtimeLoadingIntegrationTest extends TestCase
         $this->assertNotNull($session->newsSummary);
         $this->assertSame('Analisis Berita Terkini', $session->newsSummary->title);
     }
+
+    public function test_cancel_keeps_completed_session_intact(): void
+    {
+        $storage = app(NewsStorageService::class);
+        $session = $storage->createSearchSession('ekonomi digital');
+
+        $summary = $storage->saveNewsSummary($session, [
+            'title' => 'Perkembangan Ekonomi Digital',
+            'summary' => 'Rangkuman lengkap ekonomi digital.',
+            'key_points' => ['Poin 1'],
+            'chronology' => 'Linimasa.',
+            'source_comparison' => 'Perbandingan.',
+            'unconfirmed_facts' => 'Fakta.',
+            'conclusion' => 'Kesimpulan.',
+            'category' => 'ekonomi digital',
+        ]);
+
+        $this->postJson(route('summaries.cancel', $session->id))->assertStatus(200);
+
+        $session->refresh();
+        $this->assertEquals('completed', $session->status);
+        $this->assertNull($session->cancelled_at);
+        $this->assertNotNull($session->newsSummary);
+        $this->assertSame($summary->id, $session->newsSummary->id);
+    }
+
+    public function test_cancel_does_not_relabel_genuine_failure(): void
+    {
+        $storage = app(NewsStorageService::class);
+        $session = $storage->createSearchSession('topik gagal');
+        $session->update(['status' => 'failed', 'error_message' => 'API timeout']);
+
+        $this->postJson(route('summaries.cancel', $session->id))->assertStatus(200);
+
+        $session->refresh();
+        $this->assertEquals('failed', $session->status);
+        $this->assertNull($session->cancelled_at);
+        $this->assertEquals('API timeout', $session->error_message);
+    }
+
+    public function test_status_stream_returns_immediate_json_snapshot(): void
+    {
+        $storage = app(NewsStorageService::class);
+        $session = $storage->createSearchSession('stream snapshot');
+
+        $response = $this->get(route('summaries.stream', $session->id));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/json');
+        $response->assertJsonPath('session_id', $session->id);
+        $response->assertJsonPath('status', $session->status);
+    }
+
+    public function test_cancelled_session_is_not_resurrected_by_job(): void
+    {
+        $storage = app(NewsStorageService::class);
+        $session = $storage->createSearchSession('topik dibatalkan');
+
+        $storage->updateStage(
+            $session,
+            'news_analysis',
+            'Menganalisis Berita',
+            'AI sedang membandingkan informasi dari berbagai sumber.',
+            83,
+            ['sources_count' => 5, 'articles_count' => 3]
+        );
+
+        // Repeated cancellation must not clobber the cancellation timestamp.
+        $this->postJson(route('summaries.cancel', $session->id))->assertStatus(200);
+        $this->postJson(route('summaries.cancel', $session->id))->assertStatus(200);
+
+        $session->refresh();
+        $this->assertNotNull($session->cancelled_at);
+        $this->assertEquals('failed', $session->status);
+
+        // Job must stop instead of overwriting 'failed' with 'processing'/'completed'.
+        ProcessNewsSearchJob::dispatchSync($session->id);
+
+        $session->refresh();
+        $this->assertEquals('failed', $session->status);
+        $this->assertStringContainsString('dibatalkan', $session->error_message);
+        $this->assertNull($session->newsSummary);
+    }
 }

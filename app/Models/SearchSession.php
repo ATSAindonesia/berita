@@ -24,6 +24,7 @@ class SearchSession extends Model
         'meta',
         'search_queries',
         'error_message',
+        'cancelled_at',
     ];
 
     protected function casts(): array

@@ -114,7 +114,11 @@ class NewsSummaryController extends Controller
     }
 
     /**
-     * Real-time Server-Sent Events (SSE) stream for search session status.
+     * Return a single status snapshot for lightweight client polling.
+     *
+     * A long-lived SSE response occupies a PHP worker for up to three minutes,
+     * which blocks other requests (refresh, dashboard, cancel) when the app is
+     * served by a single worker. Short polling keeps every request quick.
      */
     public function stream(int $sessionId)
     {
@@ -123,44 +127,7 @@ class NewsSummaryController extends Controller
             return response()->json(['error' => 'Sesi pencarian tidak ditemukan.'], 404);
         }
 
-        return response()->stream(function () use ($sessionId) {
-            if (ob_get_level() > 0) {
-                ob_end_clean();
-            }
-
-            $startTime = time();
-            $maxDuration = 180; // Safety timeout
-
-            while (time() - $startTime < $maxDuration) {
-                if (connection_aborted()) {
-                    break;
-                }
-
-                $session = SearchSession::with('newsSummary')->find($sessionId);
-                if (! $session) {
-                    echo "event: error\n";
-                    echo 'data: '.json_encode(['error' => 'Sesi tidak ditemukan'])."\n\n";
-                    flush();
-                    break;
-                }
-
-                $payload = $this->formatSessionPayload($session);
-
-                echo 'data: '.json_encode($payload)."\n\n";
-                flush();
-
-                if (in_array($session->status, ['completed', 'failed'], true)) {
-                    break;
-                }
-
-                usleep(700000); // 700ms stream interval
-            }
-        }, 200, [
-            'Content-Type' => 'text/event-stream',
-            'Cache-Control' => 'no-cache, no-store, must-revalidate',
-            'Connection' => 'keep-alive',
-            'X-Accel-Buffering' => 'no',
-        ]);
+        return response()->json($this->formatSessionPayload($session));
     }
 
     /**
@@ -170,13 +137,28 @@ class NewsSummaryController extends Controller
     {
         $session = SearchSession::findOrFail($sessionId);
 
-        if ($session->status !== 'completed') {
-            $session->update([
-                'status' => 'failed',
-                'error_message' => 'Pencarian dibatalkan oleh pengguna.',
-                'description' => 'Pencarian dibatalkan oleh pengguna.',
+        // Completed searches must not be relabelled as cancelled.
+        if ($session->status === 'completed') {
+            return response()->json([
+                'success' => true,
+                'message' => 'Pencarian sudah selesai dan tidak dapat dibatalkan.',
             ]);
         }
+
+        // A genuine failure is not a cancellation: preserve its original error.
+        if ($session->status === 'failed' && $session->cancelled_at === null) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Pencarian sudah berhenti sebelumnya.',
+            ]);
+        }
+
+        $session->update([
+            'status' => 'failed',
+            'cancelled_at' => now(),
+            'error_message' => 'Pencarian dibatalkan oleh pengguna.',
+            'description' => 'Pencarian dibatalkan oleh pengguna.',
+        ]);
 
         return response()->json([
             'success' => true,
@@ -204,6 +186,7 @@ class NewsSummaryController extends Controller
             'error_message' => $session->error_message,
             'summary_id' => $summaryId,
             'redirect_url' => $summaryId ? route('summaries.show', $summaryId) : null,
+            'started_at' => $session->created_at?->toIso8601String(),
         ];
     }
 

@@ -46,11 +46,59 @@
         border-bottom: 1px solid #f2efe9;
         text-decoration: none;
         color: inherit;
-        transition: background-color 0.12s ease;
+        transition: background-color 0.12s ease, box-shadow 0.2s ease, opacity 0.2s ease;
     }
 
     .summary-row:hover {
         background-color: #faf8f5;
+    }
+
+    /* Dimmed + pulsing state while the summary is still being generated */
+    .summary-row.is-loading {
+        background-color: #f4f2ec;
+        box-shadow: inset 3px 0 0 #224c3e;
+        opacity: 0.65;
+        cursor: progress;
+    }
+
+    .summary-row.is-loading:hover {
+        background-color: #efece4;
+    }
+
+    .summary-row .row-status {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #224c3e;
+    }
+
+    .summary-row .row-status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background-color: #224c3e;
+        animation: rowStatusPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes rowStatusPulse {
+        0%, 100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+        50% {
+            opacity: 0.35;
+            transform: scale(0.8);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .summary-row .row-status-dot {
+            animation: none;
+        }
     }
 
     .btn-primary {

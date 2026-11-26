@@ -569,17 +569,20 @@
             let currentQueryText = '';
             let timerInterval = null;
             let secondsElapsed = 0;
-            let eventSource = null;
             let pollTimer = null;
             let latestMetaSummary = 'Mempersiapkan pencarian...';
+
+            const STATUS_POLL_INTERVAL_MS = 1200;
+            const STATUS_POLL_INTERVAL_SLOW_MS = 1500;
+            const STATUS_POLL_INTERVAL_RETRY_MS = 2500;
 
             function formatTimeMeta() {
                 queryMeta.textContent = `${secondsElapsed} detik berjalan · ${latestMetaSummary}`;
             }
 
-            function startTimer() {
+            function startTimer(startSeconds = 0) {
                 stopTimer();
-                secondsElapsed = 0;
+                secondsElapsed = startSeconds;
                 formatTimeMeta();
                 timerInterval = setInterval(function () {
                     secondsElapsed++;
@@ -595,10 +598,6 @@
             }
 
             function stopRealtime() {
-                if (eventSource) {
-                    eventSource.close();
-                    eventSource = null;
-                }
                 if (pollTimer) {
                     clearTimeout(pollTimer);
                     pollTimer = null;
@@ -787,43 +786,10 @@
                 }
             }
 
-            // Connect to real-time status updates via SSE + fallback polling
-            function connectToStatusStream(sessionId) {
+            // Poll for status updates with short requests so a busy worker can
+            // still serve refreshes, dashboard and other actions while loading.
+            function pollSessionStatus(sessionId, delayMs = STATUS_POLL_INTERVAL_MS) {
                 stopRealtime();
-
-                const streamUrl = `/summaries/status/${sessionId}/stream`;
-
-                if (window.EventSource) {
-                    try {
-                        eventSource = new EventSource(streamUrl);
-
-                        eventSource.onmessage = function (event) {
-                            try {
-                                const data = JSON.parse(event.data);
-                                applySessionPayload(data);
-                            } catch (e) {
-                                console.error('Error parsing SSE event:', e);
-                            }
-                        };
-
-                        eventSource.onerror = function () {
-                            // On SSE error or disconnection, close it and switch to fallback polling
-                            if (eventSource) {
-                                eventSource.close();
-                                eventSource = null;
-                            }
-                            scheduleFallbackPoll(sessionId, 1200);
-                        };
-                    } catch (e) {
-                        scheduleFallbackPoll(sessionId, 1000);
-                    }
-                } else {
-                    scheduleFallbackPoll(sessionId, 1000);
-                }
-            }
-
-            function scheduleFallbackPoll(sessionId, delayMs = 1500) {
-                if (pollTimer) clearTimeout(pollTimer);
 
                 pollTimer = setTimeout(function () {
                     fetch(`/summaries/status/${sessionId}`, {
@@ -836,18 +802,18 @@
                     .then(data => {
                         applySessionPayload(data);
                         if (data.status === 'processing' || data.status === 'pending') {
-                            scheduleFallbackPoll(sessionId, 1500);
+                            pollSessionStatus(sessionId, STATUS_POLL_INTERVAL_SLOW_MS);
                         }
                     })
-                    .catch(err => {
-                        console.warn('Status poll warning:', err);
-                        scheduleFallbackPoll(sessionId, 2500);
+                    .catch(() => {
+                        console.warn('Status poll warning');
+                        pollSessionStatus(sessionId, STATUS_POLL_INTERVAL_RETRY_MS);
                     });
                 }, delayMs);
             }
 
             // Switch view from Search Form to Loading Stage
-            function showLoadingStage(queryText, sessionId = null) {
+            function showLoadingStage(queryText, sessionId = null, startedAt = null) {
                 currentQueryText = queryText;
                 currentSessionId = sessionId;
 
@@ -860,10 +826,19 @@
                 retrySearchBtn.classList.add('hidden');
                 cancelButtonLabel.textContent = 'Batalkan pencarian';
 
-                startTimer();
+                // Seed the elapsed counter from the session's start time so a
+                // page refresh keeps counting instead of resetting to 0.
+                let seededSeconds = 0;
+                if (startedAt) {
+                    const startedAtMs = Date.parse(startedAt);
+                    if (!Number.isNaN(startedAtMs)) {
+                        seededSeconds = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
+                    }
+                }
+                startTimer(seededSeconds);
 
                 if (sessionId) {
-                    connectToStatusStream(sessionId);
+                    pollSessionStatus(sessionId);
                 }
             }
 
@@ -936,7 +911,7 @@
                     window.history.replaceState({}, '', url.toString());
 
                     applySessionPayload(data);
-                    connectToStatusStream(sessionId);
+                    pollSessionStatus(sessionId);
                 })
                 .catch(err => {
                     console.error('Submission error:', err);
@@ -977,8 +952,9 @@
 
             // If initial session was supplied via server rendering
             if (window.__INITIAL_SESSION__) {
-                showLoadingStage(window.__INITIAL_SESSION__.prompt || 'Pencarian Berita', window.__INITIAL_SESSION__.session_id);
-                applySessionPayload(window.__INITIAL_SESSION__);
+                const initialSession = window.__INITIAL_SESSION__;
+                showLoadingStage(initialSession.prompt || 'Pencarian Berita', initialSession.session_id, initialSession.started_at);
+                applySessionPayload(initialSession);
             }
         });
     </script>

@@ -63,6 +63,11 @@ class ProcessNewsSearchJob implements ShouldQueue
             return;
         }
 
+        // A cancellation can arrive while the job is queued; never resurrect it.
+        if ($this->isCancelled($session)) {
+            return;
+        }
+
         $session->update(['status' => 'processing']);
         $userPrompt = $session->prompt;
 
@@ -247,6 +252,11 @@ class ProcessNewsSearchJob implements ShouldQueue
             // ==========================================
             // Stage 7: AI News Analysis
             // ==========================================
+            // Stop before spending further AI calls if the user cancelled.
+            if ($this->isCancelled($session)) {
+                return;
+            }
+
             $newsStorageService->updateStage(
                 $session,
                 'news_analysis',
@@ -269,6 +279,10 @@ class ProcessNewsSearchJob implements ShouldQueue
             // ==========================================
             // Stage 8: AI News Summarization
             // ==========================================
+            if ($this->isCancelled($session)) {
+                return;
+            }
+
             $newsStorageService->updateStage(
                 $session,
                 'summarization',
@@ -290,6 +304,10 @@ class ProcessNewsSearchJob implements ShouldQueue
             // ==========================================
             // Stage 9: Database Storage
             // ==========================================
+            if ($this->isCancelled($session)) {
+                return;
+            }
+
             $summary = $newsStorageService->saveNewsSummary(
                 $session,
                 $summaryBundle['data'],
@@ -318,14 +336,36 @@ class ProcessNewsSearchJob implements ShouldQueue
             $session->refresh();
             $failedStage = $session->current_stage ?? 'initializing';
 
-            $session->update([
-                'status' => 'failed',
-                'error_message' => $e->getMessage(),
-                'description' => "Terjadi kendala pada tahap {$failedStage}: ".$e->getMessage(),
-            ]);
+            // A cancelled session must not be overwritten with a pipeline error.
+            if ($session->cancelled_at === null) {
+                $session->update([
+                    'status' => 'failed',
+                    'error_message' => $e->getMessage(),
+                    'description' => "Terjadi kendala pada tahap {$failedStage}: ".$e->getMessage(),
+                ]);
+            } else {
+                Log::info("ProcessNewsSearchJob: session #{$session->id} was cancelled; keeping cancellation state.");
+            }
 
             throw $e;
         }
+    }
+
+    /**
+     * Check whether the user cancelled this session. Reads the latest state
+     * from the database because cancellation happens in a separate request.
+     */
+    protected function isCancelled(SearchSession $session): bool
+    {
+        $session->refresh();
+
+        if ($session->cancelled_at === null) {
+            return false;
+        }
+
+        Log::info("ProcessNewsSearchJob: session #{$session->id} was cancelled; stopping pipeline.");
+
+        return true;
     }
 
     /**

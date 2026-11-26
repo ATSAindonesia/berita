@@ -48,13 +48,42 @@
                     Terakhir dibuat
                 </h2>
                 <span class="text-[11px] font-medium tracking-wider text-[#a1a19d] uppercase">
-                    {{ $totalCount }} RANGKUMAN
+                    {{ $totalCount + $processingSessions->count() }} RANGKUMAN
                 </span>
             </div>
 
             <!-- Summaries List / Empty State -->
-            @if ($summaries->isNotEmpty())
+            @if ($summaries->isNotEmpty() || $processingSessions->isNotEmpty())
                 <div class="divide-y divide-[#f2efe9]">
+                    @foreach ($processingSessions as $session)
+                        <a href="{{ route('summaries.create', ['session_id' => $session->id]) }}"
+                           class="summary-row is-loading"
+                           aria-label="Rangkuman sedang diproses: {{ $session->prompt }}">
+                            <div class="pr-4 min-w-0">
+                                <h3 class="font-serif-custom text-[16.5px] font-normal text-[#1e1e21] leading-snug mb-1 truncate">
+                                    {{ $session->prompt }}
+                                </h3>
+                                <div class="flex items-center text-[12px] text-[#8e8d8a]">
+                                    <span class="uppercase tracking-widest text-[10.5px] font-medium text-[#9c9b98]">TOPIK</span>
+                                    <span class="text-[#c4c2bc] mx-2">·</span>
+                                    <span class="lowercase font-mono text-[11.5px] text-[#8e8d8a]">sedang diproses</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-6 shrink-0 text-[12.5px]">
+                                <span class="row-status">
+                                    <span class="row-status-dot" aria-hidden="true"></span>
+                                    Memproses
+                                </span>
+                                <span class="text-[#8e8d8a]">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="7" y1="17" x2="17" y2="7" />
+                                        <polyline points="7 7 17 7 17 17" />
+                                    </svg>
+                                </span>
+                            </div>
+                        </a>
+                    @endforeach
                     @foreach ($summaries as $summary)
                         <a href="{{ route('summaries.show', $summary) }}" class="summary-row">
                             <!-- Left: Title & Topic -->
